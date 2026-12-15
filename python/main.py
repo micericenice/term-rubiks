@@ -2,6 +2,7 @@ import json
 import msvcrt
 import os
 import random
+import subprocess
 import time
 
 FACES = ["R", "L", "U", "D", "F", "B"]
@@ -147,7 +148,7 @@ def print_stats(solves):
 def run_timer():
     solves = load_solves()
     print(
-        "\nControls: Press [SPACE] to start/stop, [+] +2, [D] DNF, [X] Delete Last, or [Q] to quit."
+        "\nControls: Press [SPACE] to start/stop, [+] +2, [D] DNF, [X] Delete Last, [H] Hint, or [Q] to quit."
     )
     print_stats(solves)
 
@@ -183,6 +184,17 @@ def run_timer():
                     save_solves(solves)
                     print(f"Deleted solve ({format_solve(removed)})")
                     print_stats(solves)
+                elif key in (b"h", b"H"):
+                    exe = os.path.join(
+                        os.path.dirname(__file__), "..", "cpp", "solver.exe"
+                    )
+                    if os.path.exists(exe):
+                        hint = subprocess.check_output(
+                            [exe, scramble], text=True
+                        ).strip()
+                        print(f"White cross hint (c++): {hint}")
+                    else:
+                        print("compile cpp/solver.cpp first")
 
         insp_start = time.perf_counter()
         auto_penalty = None

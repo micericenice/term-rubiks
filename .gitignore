@@ -1,3 +1,4 @@
 python/solves.json
 __pycache__/
-
+*.exe
+.clangd
