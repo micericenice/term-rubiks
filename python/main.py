@@ -9,6 +9,81 @@ MODIFIERS = ["", "'", "2"]
 OPPOSITES = {"R": "L", "L": "R", "U": "D", "D": "U", "F": "B", "B": "F"}
 SOLVES_FILE = os.path.join(os.path.dirname(__file__), "solves.json")
 
+COLORS = {
+    "U": "\033[47m \033[0m",
+    "D": "\033[43m \033[0m",
+    "F": "\033[42m \033[0m",
+    "B": "\033[44m \033[0m",
+    "L": "\033[48;5;208m \033[0m",
+    "R": "\033[41m \033[0m",
+}
+
+ADJACENT = {
+    "U": [("B", [2, 1, 0]), ("R", [2, 1, 0]), ("F", [2, 1, 0]), ("L", [2, 1, 0])],
+    "D": [("F", [6, 7, 8]), ("R", [6, 7, 8]), ("B", [6, 7, 8]), ("L", [6, 7, 8])],
+    "F": [("U", [6, 7, 8]), ("R", [0, 3, 6]), ("D", [2, 1, 0]), ("L", [8, 5, 2])],
+    "B": [("U", [2, 1, 0]), ("L", [0, 3, 6]), ("D", [6, 7, 8]), ("R", [8, 5, 2])],
+    "L": [("U", [0, 3, 6]), ("F", [0, 3, 6]), ("D", [0, 3, 6]), ("B", [8, 5, 2])],
+    "R": [("U", [8, 5, 2]), ("B", [0, 3, 6]), ("D", [8, 5, 2]), ("F", [8, 5, 2])],
+}
+
+
+def make_solved_cube():
+    return {face: [face] * 9 for face in FACES}
+
+
+def rotate_face_cw(stickers):
+    return [
+        stickers[6],
+        stickers[3],
+        stickers[0],
+        stickers[7],
+        stickers[4],
+        stickers[1],
+        stickers[8],
+        stickers[5],
+        stickers[2],
+    ]
+
+
+def apply_quarter_turn(cube, face):
+    cube[face] = rotate_face_cw(cube[face])
+    adj = ADJACENT[face]
+    saved = [cube[adj[-1][0]][i] for i in adj[-1][1]]
+    for idx in range(len(adj) - 1, 0, -1):
+        curr_f, curr_idx = adj[idx]
+        prev_f, prev_idx = adj[idx - 1]
+        for c_i, p_i in zip(curr_idx, prev_idx):
+            cube[curr_f][c_i] = cube[prev_f][p_i]
+    first_f, first_idx = adj[0]
+    for f_i, val in zip(first_idx, saved):
+        cube[first_f][f_i] = val
+
+
+def scramble_cube(scramble_str):
+    cube = make_solved_cube()
+    for move in scramble_str.split():
+        face = move[0]
+        turns = 2 if move.endswith("2") else (3 if move.endswith("'") else 1)
+        for _ in range(turns):
+            apply_quarter_turn(cube, face)
+    return cube
+
+
+def print_cube_net(cube):
+    pad = "       "
+    for r in range(3):
+        print(pad + "".join(COLORS[cube["U"][r * 3 + c]] for c in range(3)))
+    print()
+    for r in range(3):
+        row = []
+        for f in ["L", "F", "R", "B"]:
+            row.append("".join(COLORS[cube[f][r * 3 + c]] for c in range(3)))
+        print(" ".join(row))
+    print()
+    for r in range(3):
+        print(pad + "".join(COLORS[cube["D"][r * 3 + c]] for c in range(3)))
+
 
 def generate_scramble(length=20):
     moves = []
@@ -79,6 +154,8 @@ def run_timer():
     while True:
         scramble = generate_scramble()
         print(f"\nScramble: {scramble}")
+        cube = scramble_cube(scramble)
+        print_cube_net(cube)
 
         while True:
             if msvcrt.kbhit():
