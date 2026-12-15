@@ -10,12 +10,12 @@ OPPOSITES = {"R": "L", "L": "R", "U": "D", "D": "U", "F": "B", "B": "F"}
 SOLVES_FILE = os.path.join(os.path.dirname(__file__), "solves.json")
 
 COLORS = {
-    "U": "\033[47m \033[0m",
-    "D": "\033[43m \033[0m",
-    "F": "\033[42m \033[0m",
-    "B": "\033[44m \033[0m",
-    "L": "\033[48;5;208m \033[0m",
-    "R": "\033[41m \033[0m",
+    "U": "\033[47m \033[0m",  # white
+    "D": "\033[43m \033[0m",  # yellow
+    "F": "\033[42m \033[0m",  # green
+    "B": "\033[44m \033[0m",  # blue
+    "L": "\033[48;5;208m \033[0m",  # orange
+    "R": "\033[41m \033[0m",  # red
 }
 
 ADJACENT = {
@@ -184,6 +184,52 @@ def run_timer():
                     print(f"Deleted solve ({format_solve(removed)})")
                     print_stats(solves)
 
+        insp_start = time.perf_counter()
+        auto_penalty = None
+        while True:
+            insp_elapsed = time.perf_counter() - insp_start
+            if insp_elapsed >= 17.0:
+                auto_penalty = "DNF"
+                print(
+                    "\rInspection: DNF! (press SPACE for next)   ", end="", flush=True
+                )
+            elif insp_elapsed >= 15.0:
+                auto_penalty = "+2"
+                print(
+                    f"\rInspection: +2 ({insp_elapsed:.1f}s) - press space ",
+                    end="",
+                    flush=True,
+                )
+            elif insp_elapsed >= 12.0:
+                print(
+                    f"\rInspection: {15.0 - insp_elapsed:.1f}s [12s!]      ",
+                    end="",
+                    flush=True,
+                )
+            elif insp_elapsed >= 8.0:
+                print(
+                    f"\rInspection: {15.0 - insp_elapsed:.1f}s [8s!]       ",
+                    end="",
+                    flush=True,
+                )
+            else:
+                print(
+                    f"\rInspection: {15.0 - insp_elapsed:.1f}s            ",
+                    end="",
+                    flush=True,
+                )
+
+            if msvcrt.kbhit() and msvcrt.getch() == b" ":
+                break
+            time.sleep(0.05)
+
+        if auto_penalty == "DNF":
+            solves.append({"time": 0.0, "scramble": scramble, "penalty": "DNF"})
+            save_solves(solves)
+            print("\rResult: DNF (Inspection > 17s)          ")
+            print_stats(solves)
+            continue
+
         start = time.perf_counter()
         while True:
             elapsed = time.perf_counter() - start
@@ -193,9 +239,12 @@ def run_timer():
             time.sleep(0.01)
 
         final_time = round(time.perf_counter() - start, 3)
-        solves.append({"time": final_time, "scramble": scramble, "penalty": None})
+        solves.append(
+            {"time": final_time, "scramble": scramble, "penalty": auto_penalty}
+        )
         save_solves(solves)
-        print(f"\rSolved in: {final_time:.3f}s!   ")
+        suffix = " (+2 inspection)" if auto_penalty == "+2" else ""
+        print(f"\rSolved in: {final_time:.3f}s!{suffix}!   ")
         print_stats(solves)
 
 
